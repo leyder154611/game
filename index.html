@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sangre y Lana</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=IM+Fell+English+SC&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/vendor/postproceso.js"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="vignette-overlay"></div>
+  <div id="blood-flash-overlay"></div>
+  <div id="floating-texts"></div>
+
+  <main id="start-overlay" class="overlay">
+    <div class="title-card">
+      <div class="logo-wrap">
+        <img src="sangre y lana.png" alt="Sangre y Lana" class="title-logo" />
+        <h1 class="sr-only">Sangre y Lana</h1>
+      </div>
+      <div class="title-divider" aria-hidden="true"><span></span><i></i><span></span></div>
+      <p class="subtitle" id="start-status"></p>
+      <div class="bar load"><i id="load-fill"></i></div>
+      <div class="title-actions">
+        <button id="btn-play" class="btn primary big">Entrar en la noche</button>
+      </div>
+      <div class="title-subactions">
+        <button id="btn-new-game" class="btn quiet hidden">Nueva partida</button>
+        <button id="btn-saves" class="btn quiet">Partidas</button>
+        <button id="btn-prologue" class="btn quiet">Ver prólogo</button>
+      </div>
+      <dl class="controls">
+        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Moverse</dd></div>
+        <div><dt><kbd>Clic Izq.</kbd></dt><dd>Desgarrar</dd></div>
+        <div><dt><kbd>E</kbd> / <kbd>Clic Der.</kbd></dt><dd>Interactuar</dd></div>
+        <div><dt><kbd>B</kbd> / <kbd>Tab</kbd></dt><dd>Taller</dd></div>
+      </dl>
+      <p class="controls-extra">Mayús correr · Espacio saltar · Esc pausa · La lana y las ovejas se entregan solas al entrar a su zona</p>
+    </div>
+  </main>
+
+  <div id="hud" class="hidden">
+    <section class="panel hud-vamp">
+      <div class="vamp-head">
+        <div class="vamp-crest">
+          <div class="vamp-lvl" id="hud-vamp-lvl">1</div>
+        </div>
+        <div class="vamp-meta">
+          <div class="vamp-rank" id="hud-vamp-rank"></div>
+          <div class="bar xp-bar"><i id="hud-xp-fill"></i></div>
+          <div class="muted xp-text" id="hud-xp-text"></div>
+        </div>
+      </div>
+      <div class="hud-nums">
+        <span class="stat-pill gold" id="hud-gold"></span>
+        <span class="stat-pill dmg" id="hud-dmg"></span>
+      </div>
+      <div class="thirst-row">
+        <span id="hud-thirst-lbl">Sed de sangre</span>
+        <b id="hud-thirst-val">100%</b>
+      </div>
+      <div class="bar thirst-bar"><i id="hud-thirst-fill"></i></div>
+      <div class="hud-goals" id="hud-goals"></div>
+    </section>
+
+    <section class="hud-top">
+      <div class="compass-shell" aria-hidden="true">
+        <div class="compass-notch"></div>
+        <div class="compass-track" id="compass-track"></div>
+      </div>
+      <div class="zone-header">
+        <span class="zone-orn"></span>
+        <div class="zone-name" id="hud-zone"></div>
+        <span class="zone-orn"></span>
+      </div>
+      <div class="corral-pill" id="hud-corral"></div>
+      <div id="hud-guide" class="hud-guide hidden"></div>
+      <div id="hud-event" class="event hidden"></div>
+    </section>
+
+    <section class="panel hud-store" id="hud-store"></section>
+
+    <div id="crosshair">
+      <div class="ch-ring"></div>
+      <span class="ch-tick t"></span>
+      <span class="ch-tick b"></span>
+      <span class="ch-tick l"></span>
+      <span class="ch-tick r"></span>
+      <div class="ch-dot"></div>
+      <div class="ch-hit-x"></div>
+    </div>
+    <div id="target-hud" class="hidden">
+      <div class="target-plate">
+        <div class="target-head">
+          <div class="target-name" id="target-name"></div>
+          <div class="target-hp" id="target-hp"></div>
+        </div>
+        <div class="bar target-bar"><i id="target-bar-fill"></i></div>
+      </div>
+    </div>
+
+    <div id="carry-hud" class="hidden"><b id="carry-title"></b><span>Acércate a la Guarida para entregarla</span></div>
+    <div id="interact-prompt" class="hidden"><kbd>E</kbd><span class="prompt-sep">/</span><kbd>Clic Der.</kbd><span id="interact-text"></span></div>
+    <div class="hud-hints" id="hud-hints">
+      <span class="hint-chip" id="hint-book"><kbd>B</kbd> Taller <i class="hint-pip hidden" id="hint-book-pip"></i></span>
+      <span class="hint-chip"><kbd>Esc</kbd> Pausa</span>
+      <span id="save-chip">Partida guardada</span>
+    </div>
+    <div id="toast-container" role="status" aria-live="polite"></div>
+  </div>
+
+  <div id="banner" class="hidden"></div>
+
+  <div id="intro-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Prólogo: La campana de bronce">
+    <div class="intro-art-layer" aria-hidden="true">
+      <img src="assets/intro/intro_1.jpg" alt="" class="intro-slide kb-a" />
+      <img src="assets/intro/intro_2.jpg" alt="" class="intro-slide kb-b" />
+      <img src="assets/intro/intro_3.jpg" alt="" class="intro-slide kb-c" />
+      <img src="assets/intro/intro_4.jpg" alt="" class="intro-slide kb-d" />
+      <div class="intro-vignette"></div>
+    </div>
+    <button id="btn-intro-skip" class="btn quiet intro-skip">Saltar <kbd>Esc</kbd></button>
+    <div class="intro-stage">
+      <div class="intro-kicker" id="intro-kicker"></div>
+      <h2 class="intro-title" id="intro-title"></h2>
+      <div class="title-divider intro-div" aria-hidden="true"><span></span><i></i><span></span></div>
+      <p class="intro-text" id="intro-text"></p>
+      <div class="intro-progress"><i id="intro-progress-fill"></i></div>
+      <div class="intro-foot">
+        <div class="intro-dots" id="intro-dots"></div>
+        <button id="btn-intro-next" class="btn primary">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ending-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Epílogo de Prahova">
+    <div class="intro-stage ending-card">
+      <div class="intro-kicker" id="end-kicker"></div>
+      <h2 class="intro-title" id="end-title"></h2>
+      <div class="title-divider intro-div" aria-hidden="true"><span></span><i></i><span></span></div>
+      <p class="intro-text" id="end-text"></p>
+      <div class="end-stats" id="end-stats"></div>
+      <div class="title-actions" style="margin-top:20px">
+        <button id="btn-end-close" class="btn primary big">Seguir en el valle</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="book" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Libro del taller">
+    <div class="book">
+      <nav class="book-nav" id="book-nav"></nav>
+      <div class="book-main">
+        <header class="book-head">
+          <h2 id="book-title"></h2>
+          <div class="purse" id="book-purse"></div>
+          <button id="btn-close-book" class="btn quiet">Cerrar <kbd>B</kbd></button>
+        </header>
+        <div class="book-body" id="book-body"></div>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="save-file" accept=".json,application/json" hidden />
+
+  <script src="js/config.js"></script>
+  <script src="js/economy.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/bake.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/animals.js"></script>
+  <script src="js/postfx.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/vampireHands.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
